@@ -68,7 +68,9 @@ Route::middleware(['auth', 'role:super-admin|admin|staff|affiliate-admin'])->pre
         Route::view('affiliates', 'affiliates')
             ->name('affiliates');
 
-        Route::view('roles-permissions', 'roles-permissions')->name('roles-permissions');
+        Route::view('roles-permissions', 'roles-permissions')
+            ->middleware('role:super-admin')
+            ->name('roles-permissions');
 
         Route::get('transfer-iphone', function () {
             return view('affiliate.transfer-iphone');

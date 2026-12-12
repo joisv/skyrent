@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Booking;
+use App\Models\Iphones;
 use App\Models\PaymentProof;
 use Carbon\Carbon;
 use Livewire\Component;
@@ -49,6 +50,12 @@ class BookingStatus extends Component
     public function cancelBooking()
     {
         if ($this->booking->status === 'pending') {
+            // Release add-on units taken at booking time so they do not stay stuck as rented.
+            $addonIds = collect($this->booking->addon_devices ?? [])->pluck('id')->filter()->all();
+            if (!empty($addonIds)) {
+                Iphones::whereIn('id', $addonIds)->update(['status' => 'ready', 'is_booked' => 0]);
+            }
+
             $this->booking->update([
                 'status' => 'cancelled',
             ]);

@@ -36,6 +36,11 @@ class RolesPermissions extends Component
 
     public User $selectedUser;
 
+    public function boot(): void
+    {
+        abort_unless(auth()->user()?->hasRole('super-admin'), 403);
+    }
+
     public function render()
     {
 

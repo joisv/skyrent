@@ -469,7 +469,7 @@ class DashboardController extends Controller
     /**
      * Compute full sales report data array from request parameters.
      */
-    private function computeSalesReportData(Request $request): array
+    private function computeSalesReportData(Request $request): array|\Illuminate\Http\JsonResponse
     {
         $timezone = 'Asia/Jakarta';
         $now = Carbon::now($timezone);
@@ -670,7 +670,7 @@ class DashboardController extends Controller
                   ->orWhere('iphones.serial_number', 'not like', 'ACC%');
             })
             ->groupBy('iphones.name')
-            ->selectRaw('iphones.name, COUNT(booking_payments.id) as count, SUM(GREATEST(0, COALESCE(bookings.price - COALESCE(bookings.addon_subtotal, 0), booking_payments.amount))) as revenue')
+            ->selectRaw('iphones.name, COUNT(booking_payments.id) as count, SUM(CASE WHEN COALESCE(bookings.price - COALESCE(bookings.addon_subtotal, 0), booking_payments.amount) < 0 THEN 0 ELSE COALESCE(bookings.price - COALESCE(bookings.addon_subtotal, 0), booking_payments.amount) END) as revenue')
             ->orderByDesc('revenue')
             ->get();
 

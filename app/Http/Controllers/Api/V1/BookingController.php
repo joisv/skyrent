@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -195,6 +196,7 @@ class BookingController extends Controller
         }
 
         $query = Booking::query()->with([
+            'iphone.durations',
             'iphone.gallery',
             'payment',
             'user',
@@ -257,21 +259,21 @@ class BookingController extends Controller
         $user = $this->resolveUser($request);
 
         // 1. Pickups scheduled for today (confirmed status ready for pickup)
-        $pickupsQuery = Booking::with(['iphone.gallery', 'payment'])
+        $pickupsQuery = Booking::with(['iphone.durations', 'iphone.gallery', 'payment', 'user'])
             ->whereDate('start_booking_date', $today)
             ->where('status', 'confirmed');
         $this->applyUserScope($pickupsQuery, $user);
         $pickupsToday = $pickupsQuery->orderBy('start_time', 'asc')->get();
 
         // 2. Returns scheduled for today or overdue
-        $returnsQuery = Booking::with(['iphone.gallery', 'payment'])
+        $returnsQuery = Booking::with(['iphone.durations', 'iphone.gallery', 'payment', 'user'])
             ->whereDate('end_booking_date', '<=', $today)
             ->whereIn('status', ['confirmed', 'rented']);
         $this->applyUserScope($returnsQuery, $user);
         $returnsToday = $returnsQuery->orderBy('end_time', 'asc')->get();
 
         // 3. Newly created bookings today
-        $createdQuery = Booking::with(['iphone.gallery', 'payment'])
+        $createdQuery = Booking::with(['iphone.durations', 'iphone.gallery', 'payment', 'user'])
             ->whereDate('created_at', $today);
         $this->applyUserScope($createdQuery, $user);
         $createdToday = $createdQuery->orderBy('created_at', 'desc')->get();
@@ -1049,9 +1051,20 @@ class BookingController extends Controller
         $bookingCode = $booking->booking_code;
         $customerName = $booking->customer_name;
 
-        // Delete associated payments if needed
-        BookingPayment::where('booking_id', $booking->id)->delete();
-        $booking->delete();
+        // Release the physical unit and add-on devices so they do not stay stuck as rented.
+        DB::transaction(function () use ($booking) {
+            if ($booking->iphone && in_array($booking->iphone->status, ['rented', 'booked', 'disewa'])) {
+                $booking->iphone->update(['status' => 'ready', 'is_booked' => 0]);
+            }
+
+            $addonIds = collect($booking->addon_devices ?? [])->pluck('id')->filter()->all();
+            if (!empty($addonIds)) {
+                Iphones::whereIn('id', $addonIds)->update(['status' => 'ready', 'is_booked' => 0]);
+            }
+
+            BookingPayment::where('booking_id', $booking->id)->delete();
+            $booking->delete();
+        });
 
         return response()->json([
             'status' => 'success',

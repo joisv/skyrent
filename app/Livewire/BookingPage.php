@@ -8,7 +8,6 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Iphones;
 use App\Models\Payment;
-use App\Models\Revenue;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
@@ -647,7 +646,6 @@ class BookingPage extends Component
     #[On('close-modal')]
     public function reRender()
     {
-        $this->revenueToday = Revenue::whereDate('created_at', now()->toDateString())->sum('amount');
         $this->loadStats();
     }
 

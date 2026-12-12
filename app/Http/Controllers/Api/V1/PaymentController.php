@@ -169,11 +169,8 @@ class PaymentController extends Controller
         }
 
         // Calculate summary aggregates on filtered results before pagination
-        $summaryQuery = clone $query;
-        $allResults = $summaryQuery->get();
-
-        $totalIncome = (float) $allResults->whereIn('type', ['dp', 'payment', 'pelunasan', 'extend', 'penalty'])->sum('amount');
-        $totalRefund = (float) $allResults->whereIn('type', ['refund'])->sum('amount');
+        $totalIncome = (float) (clone $query)->whereIn('type', ['dp', 'payment', 'pelunasan', 'extend', 'penalty'])->sum('amount');
+        $totalRefund = (float) (clone $query)->whereIn('type', ['refund'])->sum('amount');
         $netAmount = $totalIncome - $totalRefund;
 
         // Ordering & Pagination

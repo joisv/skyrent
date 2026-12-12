@@ -51,10 +51,7 @@ class IphoneController extends Controller
         }
 
         // Super-admin retains global visibility across all affiliates
-        $isSuperAdmin = (method_exists($user, 'hasRole') && $user->hasRole('super-admin'))
-            || ($user->role === 'super-admin')
-            || (method_exists($user, 'getRoleNames') && $user->getRoleNames()->contains('super-admin'))
-            || (str_contains(strtolower($user->email ?? ''), 'super-admin'));
+        $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('super-admin');
 
         if ($isSuperAdmin) {
             $clientAffId = $request->query('affiliate_id');
@@ -270,14 +267,6 @@ class IphoneController extends Controller
             || $request->query('for_booking') === '1'
             || $request->query('for_booking') === 'true'
             || $request->query('context') === 'booking';
-
-        $user = $this->resolveUser($request);
-        $isSuperAdmin = $user && (
-            (method_exists($user, 'hasRole') && $user->hasRole('super-admin'))
-            || ($user->role === 'super-admin')
-            || (method_exists($user, 'getRoleNames') && $user->getRoleNames()->contains('super-admin'))
-            || (str_contains(strtolower($user->email ?? ''), 'super-admin'))
-        );
 
         if ($request->query('affiliate_id') === 'none' || $request->query('affiliate_id') === 'null' || $request->query('affiliate_id') === '0') {
             $query->whereNull('affiliate_id');
@@ -507,14 +496,6 @@ class IphoneController extends Controller
                    ->orderBy('end_time', 'desc');
             }
         ]);
-
-        $user = $this->resolveUser($request);
-        $isSuperAdmin = $user && (
-            (method_exists($user, 'hasRole') && $user->hasRole('super-admin'))
-            || ($user->role === 'super-admin')
-            || (method_exists($user, 'getRoleNames') && $user->getRoleNames()->contains('super-admin'))
-            || (str_contains(strtolower($user->email ?? ''), 'super-admin'))
-        );
 
         if ($request->query('affiliate_id') === 'none' || $request->query('affiliate_id') === 'null' || $request->query('affiliate_id') === '0') {
             $query->whereNull('affiliate_id');
@@ -1065,6 +1046,10 @@ class IphoneController extends Controller
 
         if (isset($validated['notes'])) {
             $unit->notes = $validated['notes'];
+        }
+
+        if (isset($validated['battery_health'])) {
+            $unit->battery_health = (int) $validated['battery_health'];
         }
 
         $unit->save();

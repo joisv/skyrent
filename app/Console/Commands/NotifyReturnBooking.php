@@ -70,19 +70,31 @@ class NotifyReturnBooking extends Command
 
 
             // Kirim ke Admin via Telegram
-            Http::post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
-                'chat_id'    => $chat_id,
-                'text'       => $adminMessage,
-                'parse_mode' => 'Markdown', // gunakan Markdown agar *teks tebal* terbaca
-            ]);
+            if (! empty($telegramToken) && ! empty($chat_id)) {
+                try {
+                    Http::timeout(5)->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                        'chat_id' => $chat_id,
+                        'text' => $adminMessage,
+                        'parse_mode' => 'Markdown', // gunakan Markdown agar *teks tebal* terbaca
+                    ]);
+                } catch (\Throwable $e) {
+                    logger()->error('Telegram return reminder error: ' . $e->getMessage());
+                }
+            }
 
             // Kirim ke Customer via WhatsApp
-            Http::withHeaders([
-                'Authorization' => $whatsappToken,
-            ])->post('https://api.fonnte.com/send', [
-                'target'  => $booking->customer_phone,
-                'message' => $message,
-            ]);
+            if (! empty($whatsappToken)) {
+                try {
+                    Http::timeout(5)->withHeaders([
+                        'Authorization' => $whatsappToken,
+                    ])->post('https://api.fonnte.com/send', [
+                        'target' => $booking->customer_phone,
+                        'message' => $message,
+                    ]);
+                } catch (\Throwable $e) {
+                    logger()->error('Fonnte return reminder error: ' . $e->getMessage());
+                }
+            }
 
             // Kirim Push Notification FCM ke Staff / Admin
             try {

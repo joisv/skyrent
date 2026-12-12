@@ -61,10 +61,26 @@ class Gallery extends Component
     public function deletePoster($id)
     {
         if (auth()->user()->can('delete')) {
-            # code...
             $gallery = ModelsGallery::find($id);
+            if (! $gallery) {
+                return;
+            }
+
+            // A poster is referenced by iphones; deleting it would cascade their bookings and revenues away.
+            if ($gallery->iphones()->exists()) {
+                LivewireAlert::title('Tidak bisa dihapus')
+                    ->text('Gambar ini dipakai oleh ' . $gallery->iphones()->count() . ' unit iPhone. Ganti poster unit tersebut dulu sebelum menghapus.')
+                    ->warning()
+                    ->toast()
+                    ->position('top-end')
+                    ->show();
+
+                return;
+            }
+
+            $image = $gallery->image;
             $gallery->delete();
-            Storage::delete($gallery);
+            Storage::delete($image);
             LivewireAlert::title('Berhasil dihapus')
                 ->text('Image deleted successfully')
                 ->success()

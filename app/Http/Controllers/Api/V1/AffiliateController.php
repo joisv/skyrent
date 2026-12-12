@@ -628,6 +628,18 @@ class AffiliateController extends Controller
     {
         $user = $this->resolveUser($request);
 
+        $isSuperAdmin = $user && method_exists($user, 'hasRole') && $user->hasRole('super-admin');
+        $isAdmin = $user && method_exists($user, 'hasRole') && $user->hasRole('admin');
+        $isAffiliateAdmin = $user && method_exists($user, 'hasRole') && $user->hasRole('affiliate-admin');
+        $isAffiliate = $user && method_exists($user, 'hasRole') && $user->hasRole('affiliate');
+
+        if (!$isSuperAdmin && !$isAdmin && !$isAffiliateAdmin && !$isAffiliate) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak: Anda tidak memiliki hak akses untuk memindahkan unit iPhone.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'iphone_id' => ['required', 'exists:iphones,id'],
             'to_affiliate_id' => ['required', 'exists:affiliates,id'],
